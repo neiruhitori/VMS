@@ -1,0 +1,315 @@
+@import "tailwindcss";
+
+:root {
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #172033;
+  background: #f4f7fb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+.vms-admin-layout {
+  min-height: 100vh;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.vms-admin-layout .content-wrapper {
+  background: #f4f6f9;
+}
+
+.vms-admin-layout .content-header h1 {
+  color: #233044;
+  font-size: 1.55rem;
+  font-weight: 600;
+}
+
+.vms-admin-layout .breadcrumb {
+  background: transparent;
+  margin: 0;
+  padding: 0;
+  font-size: 0.82rem;
+}
+
+.vms-admin-layout .breadcrumb button {
+  border: 0;
+  background: transparent;
+  color: #007bff;
+  padding: 0;
+}
+
+.vms-admin-layout .brand-link {
+  display: block;
+  width: 100%;
+  color: #263445;
+  background: #fff;
+  cursor: pointer;
+}
+
+.vms-admin-layout .brand-link:hover {
+  color: #007bff;
+}
+
+.vms-brand-mark {
+  color: #007bff;
+  font-size: 1.35rem;
+}
+
+.vms-admin-layout .user-panel .info {
+  line-height: 1.25;
+}
+
+.vms-admin-layout .user-panel .info button {
+  color: #39495b;
+  cursor: pointer;
+}
+
+.vms-admin-layout .nav-sidebar .nav-link {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.vms-admin-layout .nav-sidebar .nav-link.active {
+  box-shadow: inset 3px 0 0 #fff;
+  font-weight: 600;
+}
+
+.vms-table-sort {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vms-table-sort:hover {
+  color: #007bff;
+}
+
+.vms-permission-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.vms-permission-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid #dee2e6;
+  border-radius: 0.25rem;
+}
+
+.vms-permission-group legend {
+  width: auto;
+  margin: 0;
+  padding: 0 0.25rem;
+  color: #445267;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.vms-avatar {
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #e5efff;
+  color: #1769c2;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.vms-avatar-large {
+  width: 3rem;
+  height: 3rem;
+  flex-basis: 3rem;
+  font-size: 1.2rem;
+}
+
+.vms-health-badge {
+  padding: 0.45rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.vms-profile-dropdown {
+  display: block;
+  min-width: 14rem;
+  padding: 0.5rem 0;
+}
+
+.vms-dropdown-user {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.8rem;
+}
+
+.vms-dropdown-user small {
+  color: #6c757d;
+}
+
+.vms-welcome-card {
+  display: flex;
+  min-height: 11rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  padding: 1.7rem 2rem;
+  border-radius: 0.25rem;
+  background: linear-gradient(115deg, #fff 0%, #edf5ff 100%);
+  box-shadow: 0 1px 3px rgb(34 54 84 / 9%);
+}
+
+.vms-welcome-card h2 {
+  margin: 0 0 0.55rem;
+  color: #233044;
+  font-size: 1.55rem;
+  font-weight: 600;
+}
+
+.vms-welcome-card p {
+  margin: 0;
+  color: #6c7888;
+}
+
+.vms-welcome-card .vms-eyebrow {
+  margin-bottom: 0.45rem;
+  color: #007bff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.vms-welcome-icon {
+  display: flex;
+  width: 5rem;
+  height: 5rem;
+  flex: 0 0 5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1.2rem;
+  background: #e0edff;
+  color: #2874ca;
+  font-size: 2rem;
+}
+
+.vms-role-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.vms-role-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #dee2e6;
+  border-radius: 0.25rem;
+  font-weight: 400;
+}
+
+.vms-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  overflow-y: auto;
+  background-color: rgb(0 0 0 / 50%);
+}
+
+.vms-modal-backdrop > .modal {
+  position: relative;
+  top: auto;
+  left: auto;
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+  z-index: 1060;
+}
+
+.vms-modal-backdrop .modal-dialog {
+  margin: 1.75rem auto;
+}
+
+.vms-modal-backdrop .modal-content {
+  border: 1px solid #d5dce5;
+  background-color: #fff;
+  color: #233044;
+  opacity: 1;
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 20%);
+}
+
+.vms-user-toolbar {
+  flex: 0 1 480px;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.vms-user-search-form {
+  flex: 1 1 220px;
+  max-width: 350px;
+}
+
+@media (max-width: 575.98px) {
+  .vms-welcome-card {
+    padding: 1.25rem;
+  }
+
+  .vms-welcome-card h2 {
+    font-size: 1.25rem;
+  }
+
+  .vms-welcome-icon {
+    width: 3.5rem;
+    height: 3.5rem;
+    flex-basis: 3.5rem;
+    font-size: 1.4rem;
+  }
+
+  .vms-user-toolbar {
+    width: 100%;
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .vms-admin-layout .main-sidebar {
+    margin-left: -250px;
+    transition: margin-left 0.3s ease-in-out;
+  }
+
+  body.sidebar-open .vms-admin-layout .main-sidebar {
+    margin-left: 0;
+  }
+
+  .vms-admin-layout .content-wrapper,
+  .vms-admin-layout .main-footer,
+  .vms-admin-layout .main-header {
+    margin-left: 0;
+  }
+}
