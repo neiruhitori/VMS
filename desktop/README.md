@@ -12,7 +12,20 @@ npm install
 npm run dev
 ```
 
-Perintah `npm run dev` menjalankan Vite, Electron, dan server Laravel lokal (`127.0.0.1:8000`). Pastikan PHP tersedia melalui `PATH`. Untuk setup backend baru, jalankan `composer install` dari folder `backend`, sesuaikan `.env`, lalu jalankan `php artisan migrate` dari folder tersebut. Jangan gunakan `migrate:fresh` pada database yang berisi data.
+Perintah `npm run dev` menjalankan Vite, Electron, dan server Laravel lokal (`127.0.0.1:8000`). PHP 8.3 atau lebih baru harus tersedia di Laragon (atau atur `VMS_PHP_PATH`). Untuk setup backend baru, jalankan `composer install` dari folder `backend`, sesuaikan `.env`, lalu jalankan `php artisan migrate` dari folder tersebut. Jangan gunakan `migrate:fresh` pada database yang berisi data.
+
+## Installer lokal Windows
+
+Installer menyertakan kode backend dan dependensi Composer, tetapi tidak menyertakan MySQL, file konfigurasi `.env`, atau data runtime. Komputer pemakai tetap perlu Laragon dengan MySQL serta PHP 8.3 atau lebih baru. Secara default aplikasi membaca `.env` dari `D:\laragon\www\VMS\backend\.env`; letakkan file konfigurasi tersebut di sana. Jika Laragon atau konfigurasi berada di lokasi berbeda, atur `VMS_LARAGON_PATH` ke folder Laragon dan/atau `VMS_ENV_PATH` ke folder yang berisi `.env`. `VMS_PHP_PATH` dapat menunjuk langsung ke `php.exe`. `VMS_BACKEND_PATH` dapat dipakai untuk memakai backend beserta `.env` dari folder lain.
+
+Buat installer dari folder `desktop`:
+
+```powershell
+Set-Location D:\laragon\www\VMS\desktop
+npm run package:win
+```
+
+File installer dibuat di folder `desktop\release`. Setelah dipasang, aktifkan MySQL di Laragon dan buka aplikasi VMS. Electron akan menyajikan antarmuka lokal, menjalankan backend Laravel secara otomatis, dan menghentikan proses backend yang dimulainya saat aplikasi ditutup. File konfigurasi serta data runtime tetap berada di luar folder instalasi; storage dan cache Laravel yang perlu ditulis disimpan di folder data aplikasi Windows. Tidak perlu menjalankan `php artisan serve`, `npm run dev`, atau memasang Node.js pada komputer pemakai. Installer tidak menjalankan migrasi database secara otomatis; jalankan migrasi saat versi backend memang membutuhkannya. Jika MySQL tidak aktif atau `.env` tidak ditemukan, aplikasi menampilkan pesan kesalahan.
 
 ## Aktivasi dan login
 

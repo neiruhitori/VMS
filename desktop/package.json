@@ -11,6 +11,33 @@
     "preview": "vite preview",
     "package:win": "npm run build && electron-builder --win nsis"
   },
+  "build": {
+    "appId": "com.vms.village-management",
+    "productName": "Village Management System",
+    "directories": {
+      "output": "release"
+    },
+    "extraResources": [
+      {
+        "from": "../backend",
+        "to": "backend",
+        "filter": [
+          "**/*",
+          "!**/.env*",
+          "!storage/**",
+          "!bootstrap/cache/**"
+        ]
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",
     "axios": "^1.21.1",

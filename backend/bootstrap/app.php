@@ -8,7 +8,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
@@ -32,3 +32,17 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
     })->create();
+
+if (($environmentPath = getenv('VMS_ENV_PATH')) !== false) {
+    $app->useEnvironmentPath($environmentPath);
+}
+
+if (($storagePath = getenv('VMS_STORAGE_PATH')) !== false) {
+    $app->useStoragePath($storagePath);
+}
+
+if (($bootstrapPath = getenv('VMS_BOOTSTRAP_PATH')) !== false) {
+    $app->useBootstrapPath($bootstrapPath);
+}
+
+return $app;
