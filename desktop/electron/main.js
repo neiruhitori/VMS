@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, Menu, ipcMain } from 'electron'
 import { spawn } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -48,6 +48,7 @@ ipcMain.handle('app:get-status', () => ({
 }))
 
 app.whenReady().then(() => {
+  Menu.setApplicationMenu(null)
   startLaravel()
   createWindow()
 
