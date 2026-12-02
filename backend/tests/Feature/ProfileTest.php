@@ -146,72 +146,33 @@ class ProfileTest extends TestCase
         $this->assertTrue($operator->fresh()->hasPermissionTo('users.view'));
     }
 
-    public function test_crud_permissions_are_enforced_and_only_super_administrator_can_assign_permissions(): void
+    public function test_user_management_is_only_available_to_super_administrators(): void
     {
-        $superAdministrator = $this->completeSetup();
+        $this->completeSetup();
         $operatorRole = Role::query()->where('slug', 'operator')->firstOrFail();
-        $editUsersPermission = Permission::query()->where('slug', 'users.edit')->firstOrFail();
+        $user = User::factory()->create(['email_verified_at' => now(), 'is_active' => true]);
+        $user->roles()->attach($operatorRole);
+        $user->directPermissions()->attach(
+            Permission::query()->whereIn('slug', ['users.view', 'users.create', 'users.edit'])->get(),
+        );
 
-        $this->actingAs($superAdministrator)
-            ->postJson('/api/admin/users', [
-                'name' => 'Permissioned User',
-                'username' => 'permissioned_user',
-                'email' => 'permissioned@example.test',
-                'password' => 'VmsSecure!2026',
-                'password_confirmation' => 'VmsSecure!2026',
-                'role_ids' => [$operatorRole->id],
-                'permission_ids' => [$editUsersPermission->id],
-            ])
-            ->assertCreated()
-            ->assertJsonFragment(['slug' => 'users.edit']);
-
-        $createdUser = User::query()->where('username', 'permissioned_user')->firstOrFail();
-        $this->assertTrue($createdUser->hasPermissionTo('users.edit'));
-        $this->assertFalse($createdUser->hasPermissionTo('users.view'));
-
-        $createdUser->forceFill(['email_verified_at' => now(), 'is_active' => true])->save();
-        $this->actingAs($createdUser)
-            ->getJson('/api/admin/users')
-            ->assertOk();
-
-        $this->actingAs($createdUser)
-            ->putJson("/api/admin/users/{$superAdministrator->id}", ['name' => 'Updated by editor'])
-            ->assertOk()
-            ->assertJsonPath('name', 'Updated by editor');
-
-        $creator = User::factory()->create(['email_verified_at' => now(), 'is_active' => true]);
-        $creator->roles()->attach($operatorRole);
-        $creator->directPermissions()->attach(Permission::query()->where('slug', 'users.create')->firstOrFail());
-
-        $this->actingAs($creator)
+        $this->actingAs($user)
             ->getJson('/api/admin/users')
             ->assertForbidden();
 
-        $this->actingAs($creator)
+        $this->actingAs($user)
             ->postJson('/api/admin/users', [
-                'name' => 'Created by user',
-                'username' => 'created_by_user',
-                'email' => 'created-by-user@example.test',
+                'name' => 'Blocked User',
+                'username' => 'blocked_user',
+                'email' => 'blocked-user@example.test',
                 'password' => 'VmsSecure!2026',
                 'password_confirmation' => 'VmsSecure!2026',
-            ])
-            ->assertCreated();
-
-        $this->actingAs($creator)
-            ->postJson('/api/admin/users', [
-                'name' => 'Blocked permissions',
-                'username' => 'blocked_permissions',
-                'email' => 'blocked-permissions@example.test',
-                'password' => 'VmsSecure!2026',
-                'password_confirmation' => 'VmsSecure!2026',
-                'permission_ids' => [$editUsersPermission->id],
             ])
             ->assertForbidden();
 
-        $viewer = User::factory()->create(['email_verified_at' => now(), 'is_active' => true]);
-        $viewer->roles()->attach(Role::query()->where('slug', 'viewer')->firstOrFail());
-        $this->actingAs($viewer)
-            ->putJson("/api/admin/users/{$superAdministrator->id}", ['name' => 'Blocked edit'])
+        $target = User::factory()->create();
+        $this->actingAs($user)
+            ->putJson("/api/admin/users/{$target->id}", ['name' => 'Blocked edit'])
             ->assertForbidden();
     }
 
@@ -279,7 +240,7 @@ class ProfileTest extends TestCase
         $this->assertSoftDeleted('users', ['id' => $user->id]);
     }
 
-    public function test_dashboard_user_statistics_are_limited_to_users_with_view_permission(): void
+    public function test_dashboard_user_statistics_are_limited_to_super_administrators(): void
     {
         $administrator = $this->completeSetup();
 
@@ -295,6 +256,7 @@ class ProfileTest extends TestCase
             'is_active' => true,
         ]);
         $viewer->roles()->attach(Role::query()->where('slug', 'viewer')->firstOrFail());
+        $viewer->directPermissions()->attach(Permission::query()->where('slug', 'users.view')->firstOrFail());
 
         $this->actingAs($viewer)
             ->getJson('/api/admin/users/stats')

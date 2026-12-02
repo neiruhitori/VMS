@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\AuditLogController;
+use App\Http\Controllers\Api\Admin\MenuController;
 use App\Http\Controllers\Api\Admin\RoleController;
 use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\EmailActivationController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Models\Menu;
 use App\Models\Permission;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -60,6 +62,38 @@ Route::middleware(['auth:sanctum', 'active-user', 'verified'])->group(function (
                 ->unique()
                 ->values();
         $user->setAttribute('permissions', $permissions);
+        $isSuperAdministrator = $user->hasRole('super-administrator');
+        $accessibleMenus = Menu::query()
+            ->orderBy('sort_order')
+            ->orderBy('created_at')
+            ->get(['id', 'name', 'slug', 'is_system', 'is_active', 'sort_order'])
+            ->filter(function (Menu $menu) use ($isSuperAdministrator, $permissions): bool {
+                if ($menu->slug === 'dashboard') {
+                    return true;
+                }
+
+                if (in_array($menu->slug, ['users', 'menus'], true)) {
+                    return $isSuperAdministrator;
+                }
+
+                if (! $menu->is_active) {
+                    return false;
+                }
+
+                if ($isSuperAdministrator) {
+                    return true;
+                }
+
+                foreach (['view', 'create', 'edit', 'delete'] as $action) {
+                    if ($permissions->contains("{$menu->slug}.{$action}")) {
+                        return true;
+                    }
+                }
+
+                return false;
+            })
+            ->values();
+        $user->setAttribute('menus', $accessibleMenus);
 
         return $user;
     });
@@ -68,18 +102,24 @@ Route::middleware(['auth:sanctum', 'active-user', 'verified'])->group(function (
     Route::delete('/profile', [ProfileController::class, 'destroy']);
 
     Route::prefix('admin')->group(function () {
-        Route::get('/users/stats', [UserController::class, 'stats'])->middleware('can:users.view');
-        Route::get('/users/transfer-candidates', [UserController::class, 'transferCandidates'])->middleware('can:users.delete');
-        Route::get('/users', [UserController::class, 'index'])->middleware('can:users.view');
-        Route::post('/users', [UserController::class, 'store'])->middleware('can:users.create');
-        Route::put('/users/{user}', [UserController::class, 'update'])->middleware('can:users.edit');
-        Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware('can:users.delete');
+        Route::middleware('can:super-administrator')->group(function () {
+            Route::get('/users/stats', [UserController::class, 'stats']);
+            Route::get('/users/transfer-candidates', [UserController::class, 'transferCandidates']);
+            Route::get('/users', [UserController::class, 'index']);
+            Route::post('/users', [UserController::class, 'store']);
+            Route::put('/users/{user}', [UserController::class, 'update']);
+            Route::delete('/users/{user}', [UserController::class, 'destroy']);
+
+            Route::get('/menus', [MenuController::class, 'index']);
+            Route::post('/menus', [MenuController::class, 'store']);
+            Route::put('/menus/{menu}', [MenuController::class, 'update']);
+            Route::delete('/menus/{menu}', [MenuController::class, 'destroy']);
+        });
 
         Route::get('/roles', [RoleController::class, 'index'])->middleware('can:roles.view');
         Route::post('/roles', [RoleController::class, 'store'])->middleware('can:roles.create');
         Route::put('/roles/{role}', [RoleController::class, 'update'])->middleware('can:roles.edit');
         Route::get('/permissions', [RoleController::class, 'permissions'])->middleware('can:permissions.view');
-
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->middleware('can:audit-logs.view');
     });
 });

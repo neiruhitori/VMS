@@ -23,6 +23,10 @@ class FirstRunSetupController extends Controller
         ['name' => 'Create users', 'slug' => 'users.create', 'module' => 'users'],
         ['name' => 'Edit users', 'slug' => 'users.edit', 'module' => 'users'],
         ['name' => 'Delete users', 'slug' => 'users.delete', 'module' => 'users'],
+        ['name' => 'View menus', 'slug' => 'menus.view', 'module' => 'menus'],
+        ['name' => 'Create menus', 'slug' => 'menus.create', 'module' => 'menus'],
+        ['name' => 'Edit menus', 'slug' => 'menus.edit', 'module' => 'menus'],
+        ['name' => 'Delete menus', 'slug' => 'menus.delete', 'module' => 'menus'],
         ['name' => 'View roles', 'slug' => 'roles.view', 'module' => 'roles'],
         ['name' => 'Create roles', 'slug' => 'roles.create', 'module' => 'roles'],
         ['name' => 'Edit roles', 'slug' => 'roles.edit', 'module' => 'roles'],
@@ -82,7 +86,7 @@ class FirstRunSetupController extends Controller
 
                 $assigned = match ($slug) {
                     'super-administrator' => $permissions->keys()->all(),
-                    'administrator' => ['dashboard.view', 'users.view', 'users.edit', 'roles.view', 'roles.create', 'roles.edit', 'permissions.view', 'audit-logs.view'],
+                    'administrator' => ['dashboard.view', 'users.view', 'users.edit', 'menus.view', 'roles.view', 'roles.create', 'roles.edit', 'permissions.view', 'audit-logs.view'],
                     'operator' => ['dashboard.view'],
                     default => ['dashboard.view'],
                 };

@@ -5,6 +5,7 @@ export type DashboardUser = {
   email: string
   roles?: { id: string; name: string; slug: string }[]
   permissions?: string[]
+  menus?: MenuSummary[]
 }
 
 export type ManagedUser = DashboardUser & {
@@ -18,6 +19,20 @@ export type UserPermission = {
   name: string
   slug: string
   module: string
+}
+
+export type MenuSummary = {
+  id: string
+  name: string
+  slug: string
+  is_system: boolean
+  is_active: boolean
+  sort_order: number
+}
+
+export type MenuDefinition = MenuSummary & {
+  permissions: UserPermission[]
+  has_non_super_admin_assignments: boolean
 }
 
 export type UserRole = {

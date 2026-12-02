@@ -77,7 +77,11 @@ function ProfileSettings({ backendReady, user, onAccountDeleted, onUserUpdated, 
       }
 
       const updatedUser = (response.data as ProfileUpdateResponse).user
-      onUserUpdated({ ...updatedUser, permissions: user.permissions })
+      onUserUpdated({
+        ...updatedUser,
+        permissions: user.permissions,
+        menus: user.menus,
+      })
       setName(updatedUser.name)
       setEmail(updatedUser.email)
       setProfileMessage('Informasi profil berhasil diperbarui.')
@@ -215,7 +219,7 @@ function ProfileSettings({ backendReady, user, onAccountDeleted, onUserUpdated, 
       </div>
 
       {deleteOpen && (
-        <div className="modal-backdrop show vms-modal-backdrop">
+        <div className="vms-modal-backdrop">
           <div className="modal show d-block" role="dialog" aria-modal="true" aria-labelledby="delete-account-title">
             <div className="modal-dialog">
               <form className="modal-content" onSubmit={deleteAccount}>

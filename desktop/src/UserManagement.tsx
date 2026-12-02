@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, apiError } from './lib/api'
-import type { DashboardUser, ManagedUser, UserPermission, UserRole } from './types'
+import type { DashboardUser, ManagedUser, MenuDefinition, UserPermission, UserRole } from './types'
 
 type Props = {
   currentUser: DashboardUser
@@ -39,7 +39,7 @@ const blankDraft: UserDraft = {
 function UserManagement({ currentUser }: Props) {
   const [users, setUsers] = useState<ManagedUser[]>([])
   const [roles, setRoles] = useState<UserRole[]>([])
-  const [permissions, setPermissions] = useState<UserPermission[]>([])
+  const [menus, setMenus] = useState<MenuDefinition[]>([])
   const [draft, setDraft] = useState<UserDraft | null>(null)
   const [editingUserId, setEditingUserId] = useState<string | null>(null)
   const [deletingUser, setDeletingUser] = useState<ManagedUser | null>(null)
@@ -60,7 +60,7 @@ function UserManagement({ currentUser }: Props) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [rolesError, setRolesError] = useState('')
-  const [permissionsError, setPermissionsError] = useState('')
+  const [menusError, setMenusError] = useState('')
   const [sort, setSort] = useState({ column: 0, direction: 'asc' as 'asc' | 'desc' })
   const draw = useRef(0)
   const isSuperAdministrator = currentUser.roles?.some((role) => role.slug === 'super-administrator') ?? false
@@ -71,6 +71,8 @@ function UserManagement({ currentUser }: Props) {
   const canDeleteUsers = hasPermission('users.delete')
   const canLoadUsers = canViewUsers || canEditUsers || canDeleteUsers
   const canShowActions = canEditUsers || canDeleteUsers
+  const assignableMenus = menus.filter((menu) => !menu.is_system)
+  const availablePermissions = assignableMenus.flatMap((menu) => menu.permissions.filter((permission) => !permission.slug.endsWith('.manage')))
 
   useEffect(() => {
     if (!canLoadUsers) {
@@ -134,12 +136,12 @@ function UserManagement({ currentUser }: Props) {
     if (!isSuperAdministrator) return
 
     let active = true
-    api.get<UserPermission[]>('/api/admin/permissions')
+    api.get<MenuDefinition[]>('/api/admin/menus')
       .then(({ data }) => {
-        if (active) setPermissions(data)
+        if (active) setMenus(data)
       })
       .catch((requestError: unknown) => {
-        if (active) setPermissionsError(apiError(requestError, 'Daftar permission tidak dapat dimuat.'))
+        if (active) setMenusError(apiError(requestError, 'Daftar menu tidak dapat dimuat.'))
       })
 
     return () => {
@@ -192,7 +194,7 @@ function UserManagement({ currentUser }: Props) {
   }
 
   const togglePermission = (permissionId: string) => {
-    const permission = permissions.find((item) => item.id === permissionId)
+    const permission = availablePermissions.find((item) => item.id === permissionId)
     if (!permission) return
 
     setDraft((current) => {
@@ -203,12 +205,12 @@ function UserManagement({ currentUser }: Props) {
         : [...current.permission_ids, permissionId]
 
       if (permission.slug.endsWith('.manage')) {
-        const viewPermission = permissions.find((item) => item.slug === `${permission.module}.view`)
+        const viewPermission = availablePermissions.find((item) => item.slug === `${permission.module}.view`)
         if (viewPermission && !selected && !nextIds.includes(viewPermission.id)) {
           nextIds = [...nextIds, viewPermission.id]
         }
       } else if (permission.slug.endsWith('.view') && selected) {
-        const managePermission = permissions.find((item) => item.slug === `${permission.module}.manage`)
+        const managePermission = availablePermissions.find((item) => item.slug === `${permission.module}.manage`)
         if (managePermission) nextIds = nextIds.filter((id) => id !== managePermission.id)
       }
 
@@ -262,7 +264,9 @@ function UserManagement({ currentUser }: Props) {
       email: draft.email,
     }
     if (isSuperAdministrator) payload.role_ids = draft.role_ids
-    if (isSuperAdministrator) payload.permission_ids = draft.permission_ids
+    if (isSuperAdministrator) {
+      payload.permission_ids = draft.permission_ids.filter((id) => availablePermissions.some((permission) => permission.id === id))
+    }
     if (draft.password) {
       payload.password = draft.password
       payload.password_confirmation = draft.password_confirmation
@@ -334,7 +338,6 @@ function UserManagement({ currentUser }: Props) {
     }
   }
 
-  const moduleLabel = (module: string) => module.replace(/[-_]/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
   const permissionLabels: Record<string, string> = {
     view: 'Lihat',
     create: 'Buat',
@@ -342,12 +345,6 @@ function UserManagement({ currentUser }: Props) {
     delete: 'Hapus',
   }
   const permissionLabel = (permission: UserPermission) => permissionLabels[permission.slug.split('.').pop() ?? ''] ?? permission.name
-  const visiblePermissions = permissions.filter((permission) => !permission.slug.endsWith('.manage'))
-  const permissionGroups = visiblePermissions.reduce<Record<string, UserPermission[]>>((groups, permission) => {
-    groups[permission.module] ??= []
-    groups[permission.module].push(permission)
-    return groups
-  }, {})
   const selectedSuperAdministratorRole = draft?.role_ids.some((roleId) => roles.some((role) => role.id === roleId && role.slug === 'super-administrator')) ?? false
 
   return (
@@ -435,7 +432,7 @@ function UserManagement({ currentUser }: Props) {
       </div>
 
       {draft && (
-        <div className="modal-backdrop show vms-modal-backdrop">
+        <div className="vms-modal-backdrop">
           <div className="modal show d-block" role="dialog" aria-modal="true" aria-labelledby="user-editor-title">
             <div className="modal-dialog modal-lg">
               <form className="modal-content" onSubmit={submitUser}>
@@ -489,22 +486,25 @@ function UserManagement({ currentUser }: Props) {
                         ? <p className="form-text text-success mb-0">Jabatan Super Administrator otomatis memiliki akses penuh ke seluruh menu dan permission.</p>
                         : <>
                             <label className="d-block">Akses menu dan permission</label>
-                            <small className="form-text text-muted mt-0 mb-2">Pilih aksi untuk tiap menu. Permission dari jabatan yang dipilih juga tetap berlaku.</small>
-                            {permissionsError && <p className="text-danger text-sm">{permissionsError}</p>}
-                            <div className="vms-permission-groups">
-                              {Object.entries(permissionGroups).map(([module, modulePermissions]) => (
-                                <fieldset className="vms-permission-group" key={module}>
-                                  <legend>{moduleLabel(module)}</legend>
-                                  <div className="vms-role-options">
-                                    {modulePermissions.map((permission) => (
+                            <small className="form-text text-muted mt-0 mb-2">Menu dan aksi ditampilkan dari katalog menu. Permission dari jabatan yang dipilih juga tetap berlaku.</small>
+                            {menusError && <p className="text-danger text-sm">{menusError}</p>}
+                            <div className="vms-menu-access-list">
+                              {assignableMenus.map((menu) => (
+                                <div className="vms-menu-access-row" key={menu.id}>
+                                  <strong className={`vms-menu-access-name${menu.is_active ? '' : ' text-muted'}`}>
+                                    {menu.name}{!menu.is_active && <small className="d-block">Menu nonaktif</small>}
+                                  </strong>
+                                  <div className="vms-menu-access-actions">
+                                    {menu.permissions.filter((permission) => !permission.slug.endsWith('.manage')).map((permission) => (
                                       <label className="vms-role-option" key={permission.id}>
                                         <input type="checkbox" checked={draft.permission_ids.includes(permission.id)} onChange={() => togglePermission(permission.id)} />
                                         <span>{permissionLabel(permission)}</span>
                                       </label>
                                     ))}
                                   </div>
-                                </fieldset>
+                                </div>
                               ))}
+                              {assignableMenus.length === 0 && !menusError && <p className="text-muted mb-0">Belum ada menu dinamis yang dapat diatur.</p>}
                             </div>
                           </>}
                     </div>
@@ -532,7 +532,7 @@ function UserManagement({ currentUser }: Props) {
       )}
 
       {deletingUser && (
-        <div className="modal-backdrop show vms-modal-backdrop">
+        <div className="vms-modal-backdrop">
           <div className="modal show d-block" role="dialog" aria-modal="true" aria-labelledby="delete-user-title">
             <div className="modal-dialog">
               <form className="modal-content" onSubmit={deleteUser}>

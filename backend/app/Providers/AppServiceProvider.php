@@ -22,6 +22,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::define('super-administrator', fn (User $user): bool => $user->hasRole('super-administrator'));
+
         Gate::before(function ($user, string $ability): ?bool {
             if ($user instanceof User && $user->hasRole('super-administrator')) {
                 return true;

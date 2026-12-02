@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\Menu;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
@@ -288,6 +289,15 @@ class UserController extends Controller
     {
         if (array_key_exists('permission_ids', $validated) && ! $request->user()->hasRole('super-administrator')) {
             abort(403, 'Only a Super Administrator can assign user permissions.');
+        }
+
+        if (array_key_exists('permission_ids', $validated) && Permission::query()
+            ->whereIn('id', $validated['permission_ids'])
+            ->whereNotIn('module', Menu::query()->where('is_system', false)->select('slug'))
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'permission_ids' => ['Permission hanya dapat diatur untuk menu dinamis.'],
+            ]);
         }
     }
 

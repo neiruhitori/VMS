@@ -24,14 +24,18 @@ Perintah `npm run dev` menjalankan Vite, Electron, dan server Laravel lokal (`12
 
 ## Dashboard admin
 
-Setelah OTP berhasil, pengguna melihat menu sesuai permission akunnya. Dashboard dan Manajemen User hanya ditampilkan jika memiliki akses; akun tanpa akses menu diarahkan menghubungi administrator. Ringkasan dashboard menampilkan jumlah akun aktif dan yang masih menunggu aktivasi bila pengguna berhak melihat data user.
+Setelah OTP berhasil, sidebar menampilkan menu statis Dashboard, Manajemen User, dan Manajemen Menu sesuai akses pengguna, serta menu dinamis yang dibuat administrator. Menu dinamis membuka halaman kosong sampai kontennya ditambahkan melalui kode. Ringkasan dashboard menampilkan jumlah akun aktif dan yang masih menunggu aktivasi bila pengguna berhak melihat data user.
 Folder aset AdminLTE hanya menyimpan stylesheet yang digunakan, stylesheet Font Awesome, webfont yang dirujuk, dan lisensinya.
 
 Manajemen User menyediakan pencarian, pembuatan akun dengan email aktivasi, perubahan data, status, dan jabatan. Email akun yang dibuat administrator berisi nama, username, dan password awal; saat aktivasi, pengguna dapat mempertahankan password tersebut atau menggantinya. Profil dapat dibuka dari menu akun di navbar untuk mengubah nama/email, mengganti password, atau menghapus akun. Perubahan email mewajibkan aktivasi ulang dan mengakhiri sesi saat ini.
 
 Akun pemegang role **Super Administrator** harus memilih pengguna aktif dan terverifikasi untuk menerima role tersebut sebelum akun dapat dihapus. Transfer role dan penghapusan akun diproses dalam satu transaksi; role tertinggi juga tidak dapat dihapus dari akun terakhir yang memegangnya melalui Manajemen User.
 
-Tabel pengguna memakai pemrosesan server-side Yajra DataTables. Create, edit, dan delete dilakukan melalui modal. Permission menu dan aksi (lihat, buat, edit, hapus) dimuat dinamis dari database; pengguna dengan permission aksi dapat mengakses operasi terkait. Super Administrator otomatis mendapat akses penuh dan menjadi satu-satunya role yang dapat mengatur permission langsung per pengguna. Permission dari role tetap berlaku di samping permission langsung.
+Tabel pengguna memakai pemrosesan server-side Yajra DataTables. Create, edit, dan delete dilakukan melalui modal. Manajemen Menu menambahkan nama menu ke katalog; sistem membuat permission Lihat, Buat, Edit, dan Hapus secara otomatis. Form Manajemen User menampilkan menu sebagai baris dan aksi sebagai ceklis, berdasarkan katalog menu. Super Administrator otomatis mendapat akses penuh dan menjadi satu-satunya role yang dapat mengatur permission langsung per pengguna. Permission dari role tetap berlaku di samping permission langsung.
+
+Dashboard tersedia untuk semua pengguna. Manajemen User dan Manajemen Menu hanya tersedia untuk Super Administrator; menu dinamis dapat diaktifkan atau dinonaktifkan, dan hanya menu aktif yang tampil di sidebar. Atur permission menu dinamis melalui ceklis di **Manajemen User**.
+
+Tabel `permissions` dan pivot `permission_role` adalah data internal untuk menghubungkan aksi menu dengan role, bukan tempat mengatur menu secara manual. Tambahkan menu melalui **Manajemen Menu**.
 
 Setelah pembaruan aplikasi, terapkan migrasi permission dan alur aktivasi dari folder backend:
 

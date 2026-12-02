@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from './lib/api'
 import type { DashboardUser } from './types'
 import ProfileSettings from './ProfileSettings'
+import MenuManagement from './MenuManagement'
 import UserManagement from './UserManagement'
 
 type Props = {
@@ -13,7 +14,7 @@ type Props = {
   onActivationRequired: (email: string, resendAfter: number, message: string) => Promise<void>
 }
 
-type Page = 'dashboard' | 'users' | 'profile'
+type Page = string
 type DashboardStats = {
   total: number
   active: number
@@ -21,7 +22,7 @@ type DashboardStats = {
 }
 
 function DashboardHome({ user }: { user: DashboardUser }) {
-  const canViewUsers = user.permissions?.includes('users.view') ?? false
+  const canViewUsers = user.roles?.some((role) => role.slug === 'super-administrator') ?? false
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -103,9 +104,15 @@ function DashboardHome({ user }: { user: DashboardUser }) {
 
 function AdminDashboard({ user, backendReady, onLogout, onAccountDeleted, onUserUpdated, onActivationRequired }: Props) {
   const isSuperAdministrator = user.roles?.some((role) => role.slug === 'super-administrator') ?? false
-  const canAccessDashboard = isSuperAdministrator || (user.permissions?.includes('dashboard.view') ?? false)
-  const canAccessUsers = isSuperAdministrator || (user.permissions?.some((permission) => permission.startsWith('users.')) ?? false)
-  const [page, setPage] = useState<Page>(canAccessDashboard ? 'dashboard' : canAccessUsers ? 'users' : 'dashboard')
+  const menuEntries = user.menus ?? []
+  const dashboardMenu = menuEntries.find((menu) => menu.slug === 'dashboard')
+  const administrativeMenus = isSuperAdministrator
+    ? menuEntries.filter((menu) => ['users', 'menus'].includes(menu.slug))
+    : []
+  const otherMenus = menuEntries.filter((menu) => !['dashboard', 'users', 'menus'].includes(menu.slug))
+  const canAccessUsers = isSuperAdministrator
+  const initialPage = menuEntries.find((menu) => menu.slug === 'dashboard')?.slug ?? menuEntries[0]?.slug ?? 'dashboard'
+  const [page, setPage] = useState<Page>(initialPage)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
@@ -126,10 +133,11 @@ function AdminDashboard({ user, backendReady, onLogout, onAccountDeleted, onUser
     document.body.classList.toggle('sidebar-open', sidebarOpen)
   }, [sidebarOpen])
 
-  const title = page === 'users' ? 'Manajemen User' : page === 'profile' ? 'Profil Saya' : 'Dashboard'
+  const title = page === 'profile'
+    ? 'Profil Saya'
+    : menuEntries.find((menu) => menu.slug === page)?.name ?? 'Dashboard'
   const selectPage = (nextPage: Page) => {
-    if (nextPage === 'dashboard' && !canAccessDashboard) return
-    if (nextPage === 'users' && !canAccessUsers) return
+    if (nextPage !== 'profile' && !menuEntries.some((menu) => menu.slug === nextPage)) return
     setPage(nextPage)
     setSidebarOpen(false)
     setProfileMenuOpen(false)
@@ -152,9 +160,9 @@ function AdminDashboard({ user, backendReady, onLogout, onAccountDeleted, onUser
               <i className="fas fa-bars" />
             </button>
           </li>
-          {canAccessDashboard && <li className="nav-item d-none d-sm-inline-block">
+          <li className="nav-item d-none d-sm-inline-block">
             <button type="button" className="nav-link border-0 bg-transparent" onClick={() => selectPage('dashboard')}>Dashboard</button>
-          </li>}
+          </li>
         </ul>
 
         <ul className="navbar-nav ml-auto align-items-center">
@@ -204,18 +212,29 @@ function AdminDashboard({ user, backendReady, onLogout, onAccountDeleted, onUser
           </div>
           <nav className="mt-2">
             <ul className="nav nav-pills nav-sidebar flex-column" role="menu">
-              {canAccessDashboard && <li className="nav-item">
-                <button type="button" className={`nav-link${page === 'dashboard' ? ' active' : ''}`} aria-current={page === 'dashboard' ? 'page' : undefined} onClick={() => selectPage('dashboard')}>
-                  <i className="nav-icon fas fa-tachometer-alt" /><p>Dashboard</p>
-                </button>
-              </li>}
-              {canAccessUsers && (
-                <li className="nav-item">
-                  <button type="button" className={`nav-link${page === 'users' ? ' active' : ''}`} aria-current={page === 'users' ? 'page' : undefined} onClick={() => selectPage('users')}>
-                    <i className="nav-icon fas fa-users" /><p>Manajemen User</p>
+              {dashboardMenu && (
+                <li className="nav-item" key={dashboardMenu.id}>
+                  <button type="button" className={`nav-link${page === dashboardMenu.slug ? ' active' : ''}`} aria-current={page === dashboardMenu.slug ? 'page' : undefined} onClick={() => selectPage(dashboardMenu.slug)}>
+                    <i className="nav-icon fas fa-tachometer-alt" /><p>{dashboardMenu.name}</p>
                   </button>
                 </li>
               )}
+              {administrativeMenus.length > 0 && <li className="nav-header">MENU UTAMA</li>}
+              {administrativeMenus.map((menu) => (
+                <li className="nav-item" key={menu.id}>
+                  <button type="button" className={`nav-link${page === menu.slug ? ' active' : ''}`} aria-current={page === menu.slug ? 'page' : undefined} onClick={() => selectPage(menu.slug)}>
+                    <i className={`nav-icon fas ${menu.slug === 'users' ? 'fa-users' : 'fa-list-alt'}`} /><p>{menu.name}</p>
+                  </button>
+                </li>
+              ))}
+              {otherMenus.length > 0 && <li className="nav-header">MENU LAINNYA</li>}
+              {otherMenus.map((menu) => (
+                <li className="nav-item" key={menu.id}>
+                  <button type="button" className={`nav-link${page === menu.slug ? ' active' : ''}`} aria-current={page === menu.slug ? 'page' : undefined} onClick={() => selectPage(menu.slug)}>
+                    <i className="nav-icon fas fa-folder-open" /><p>{menu.name}</p>
+                  </button>
+                </li>
+              ))}
             </ul>
           </nav>
         </div>
@@ -234,9 +253,22 @@ function AdminDashboard({ user, backendReady, onLogout, onAccountDeleted, onUser
           </div>
         </section>
         <section className="content pb-4">
-          {page === 'dashboard' && canAccessDashboard && <DashboardHome user={user} />}
-          {page === 'dashboard' && !canAccessDashboard && !canAccessUsers && <div className="container-fluid"><div className="alert alert-info">Akun Anda belum memiliki akses ke menu apa pun. Hubungi administrator.</div></div>}
+          {page === 'dashboard' && <DashboardHome user={user} />}
           {page === 'users' && canAccessUsers && <UserManagement currentUser={user} />}
+          {page === 'menus' && <MenuManagement
+            user={user}
+            onMenuChanged={async () => {
+              const { data } = await api.get<DashboardUser>('/api/user')
+              onUserUpdated(data)
+            }}
+          />}
+          {page !== 'profile' && !['dashboard', 'users', 'menus'].includes(page) && menuEntries.some((menu) => menu.slug === page) && (
+            <div className="container-fluid">
+              <div className="card">
+                <div className="card-body text-muted">Menu &quot;{title}&quot; belum memiliki konten. Tambahkan tampilan menu ini melalui kode aplikasi.</div>
+              </div>
+            </div>
+          )}
           {page === 'profile' && (
             <ProfileSettings
               backendReady={backendReady}

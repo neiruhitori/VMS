@@ -87,6 +87,15 @@ body {
   font-weight: 600;
 }
 
+.vms-admin-layout .nav-sidebar .nav-header {
+  margin-top: 0.65rem;
+  padding: 0.65rem 1rem 0.35rem;
+  color: #788493;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
 .vms-table-sort {
   padding: 0;
   border: 0;
@@ -122,6 +131,35 @@ body {
   color: #445267;
   font-size: 0.88rem;
   font-weight: 600;
+}
+
+.vms-menu-access-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.vms-menu-access-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(240px, 2fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #dee2e6;
+  border-radius: 0.25rem;
+  background-color: #fff;
+}
+
+.vms-menu-access-name {
+  overflow-wrap: anywhere;
+  color: #344256;
+}
+
+.vms-menu-access-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
 }
 
 .vms-avatar {
@@ -294,6 +332,14 @@ body {
   .vms-user-toolbar {
     width: 100%;
     flex-basis: 100%;
+  }
+
+  .vms-menu-access-row {
+    grid-template-columns: 1fr;
+  }
+
+  .vms-menu-access-actions {
+    justify-content: flex-start;
   }
 }
 

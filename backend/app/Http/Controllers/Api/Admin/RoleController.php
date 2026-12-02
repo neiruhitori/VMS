@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\Menu;
 use App\Models\Permission;
 use App\Models\Role;
 use Illuminate\Http\Request;
@@ -23,7 +24,11 @@ class RoleController extends Controller
 
     public function permissions()
     {
-        return Permission::query()->orderBy('module')->orderBy('name')->get(['id', 'name', 'slug', 'module', 'description']);
+        return Permission::query()
+            ->whereIn('module', Menu::query()->select('slug'))
+            ->orderBy('module')
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug', 'module', 'description']);
     }
 
     public function store(Request $request)
