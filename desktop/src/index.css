@@ -20,6 +20,14 @@ body {
   min-height: 100vh;
 }
 
+.auth-screen {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+}
+
 .vms-admin-layout {
   min-height: 100vh;
   font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;

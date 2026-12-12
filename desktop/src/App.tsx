@@ -370,7 +370,7 @@ function App() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100 p-6">
+    <main className="auth-screen bg-slate-100 p-6">
       <section className={`w-full rounded-2xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/60 ${screen === 'setup' ? 'max-w-lg' : 'max-w-md'}`}>
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-blue-600 text-white">
           <Building2 size={28} />
