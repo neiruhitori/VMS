@@ -1,17 +1,20 @@
 import { app, BrowserWindow, dialog, Menu, ipcMain } from 'electron'
 import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
 import { createServer, get as httpGet } from 'node:http'
+import { get as httpsGet } from 'node:https'
 import { spawn } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { getApiBaseUrl, usesLocalApi } from '../api.config.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const isDevelopment = !app.isPackaged
+const usesLocalBackend = usesLocalApi(isDevelopment)
 const host = '127.0.0.1'
 const frontendPort = 5173
 const backendPort = 8000
 const frontendUrl = `http://${host}:${frontendPort}`
-const backendUrl = `http://${host}:${backendPort}`
+const backendUrl = getApiBaseUrl(isDevelopment)
 let laravelProcess = null
 let laravelProcessError = ''
 let laravelProcessExit = null
@@ -92,7 +95,9 @@ function getPhpExecutable() {
 
 function probeBackend() {
   return new Promise((resolve) => {
-    const request = httpGet(`${backendUrl}/api/health`, (response) => {
+    const healthUrl = new URL('/api/health', backendUrl)
+    const get = healthUrl.protocol === 'https:' ? httpsGet : httpGet
+    const request = get(healthUrl, (response) => {
       let body = ''
       response.setEncoding('utf8')
       response.on('data', (chunk) => { body += chunk })
@@ -123,6 +128,7 @@ function probeBackend() {
 function startLaravel() {
   const backendDirectory = getBackendDirectory()
   const environmentDirectory = getEnvironmentDirectory(backendDirectory)
+  const environmentFile = '.env'
   const publicDirectory = path.join(backendDirectory, 'public')
   const routerFile = path.join(
     backendDirectory,
@@ -139,8 +145,8 @@ function startLaravel() {
   if (!existsSync(path.join(backendDirectory, 'artisan')) || !existsSync(routerFile) || !existsSync(path.join(publicDirectory, 'index.php'))) {
     throw new Error(`Backend Laravel atau dependensinya tidak ditemukan di ${backendDirectory}.`)
   }
-  if (!existsSync(path.join(environmentDirectory, '.env'))) {
-    throw new Error(`File .env tidak ditemukan di ${environmentDirectory}. Atur VMS_ENV_PATH ke folder konfigurasi backend.`)
+  if (!existsSync(path.join(environmentDirectory, environmentFile))) {
+    throw new Error(`File ${environmentFile} tidak ditemukan di ${environmentDirectory}. Atur VMS_ENV_PATH ke folder konfigurasi backend.`)
   }
 
   const phpExecutable = getPhpExecutable()
@@ -171,6 +177,7 @@ function startLaravel() {
           FRONTEND_URL: frontendUrl,
           SANCTUM_STATEFUL_DOMAINS: statefulDomains,
           VMS_ENV_PATH: environmentDirectory,
+          VMS_ENV_FILE: environmentFile,
           VMS_STORAGE_PATH: storageDirectory,
           VMS_BOOTSTRAP_PATH: bootstrapDirectory,
         },
@@ -182,9 +189,9 @@ function startLaravel() {
     throw new Error(`Laravel tidak dapat dijalankan menggunakan ${phpExecutable}: ${error.message}`)
   }
 
-  laravelProcess.stderr.on('data', (chunk) => {
-    laravelProcessError = `${laravelProcessError}${chunk.toString()}`.slice(-4000)
-  })
+  // PHP's built-in server writes normal startup and request messages to stderr.
+  // Treat only a process spawn error as a startup failure; readiness is checked
+  // by probing /api/health below.
   laravelProcess.once('error', (error) => {
     laravelProcessError = error.message
   })
@@ -197,7 +204,7 @@ async function ensureLaravelReady() {
   const initialStatus = await probeBackend()
   if (initialStatus === 'ready') return
 
-  if (initialStatus !== 'database_unavailable') {
+  if (usesLocalBackend && initialStatus !== 'database_unavailable') {
     startLaravel()
   }
 
@@ -218,10 +225,14 @@ async function ensureLaravelReady() {
   }
 
   if (databaseUnavailable) {
-    throw new Error('Database tidak dapat diakses. Pastikan MySQL Laragon aktif dan database db_village tersedia.')
+    throw new Error(usesLocalBackend
+      ? 'Database tidak dapat diakses. Pastikan MySQL Laragon aktif dan database db_village tersedia.'
+      : `Database pada API ${backendUrl} tidak dapat diakses.`)
   }
 
-  throw new Error('Server Laravel tidak siap dalam 30 detik. Periksa PHP Laragon dan konfigurasi backend.')
+  throw new Error(usesLocalBackend
+    ? 'Server Laravel tidak siap dalam 30 detik. Periksa PHP Laragon dan konfigurasi backend.'
+    : `API ${backendUrl} tidak merespons dalam 30 detik. Pastikan backend sudah diunggah dan HTTPS aktif.`)
 }
 
 function startFrontendServer() {

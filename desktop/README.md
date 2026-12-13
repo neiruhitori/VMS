@@ -14,9 +14,13 @@ npm run dev
 
 Perintah `npm run dev` menjalankan Vite, Electron, dan server Laravel lokal (`127.0.0.1:8000`). PHP 8.3 atau lebih baru harus tersedia di Laragon (atau atur `VMS_PHP_PATH`). Untuk setup backend baru, jalankan `composer install` dari folder `backend`, sesuaikan `.env`, lalu jalankan `php artisan migrate` dari folder tersebut. Jangan gunakan `migrate:fresh` pada database yang berisi data.
 
-## Installer lokal Windows
+`npm run dev` memakai `backend/.env` untuk backend lokal. Simpan salinan konfigurasi hosting dengan nama lain yang diabaikan Git, seperti `backend/.env.lama`; jangan commit file env.
 
-Installer menyertakan kode backend dan dependensi Composer, tetapi tidak menyertakan MySQL, file konfigurasi `.env`, atau data runtime. Komputer pemakai tetap perlu Laragon dengan MySQL serta PHP 8.3 atau lebih baru. Secara default aplikasi membaca `.env` dari `D:\laragon\www\VMS\backend\.env`; letakkan file konfigurasi tersebut di sana. Jika Laragon atau konfigurasi berada di lokasi berbeda, atur `VMS_LARAGON_PATH` ke folder Laragon dan/atau `VMS_ENV_PATH` ke folder yang berisi `.env`. `VMS_PHP_PATH` dapat menunjuk langsung ke `php.exe`. `VMS_BACKEND_PATH` dapat dipakai untuk memakai backend beserta `.env` dari folder lain.
+## Installer Windows
+
+`npm run dev` memakai backend lokal Laragon. Saat ini installer juga disetel ke mode lokal karena API hosting belum tersedia.
+
+Alamat API dan pilihan mode ada di `desktop/api.config.js`. `npm run dev` selalu menggunakan API lokal. Sementara hosting tidak tersedia, biarkan `USE_LOCAL_API_IN_PACKAGED_APP = true` agar installer juga memakai backend lokal. Setiap komputer pemakai memerlukan Laragon, MySQL, PHP 8.3 atau lebih baru, file `D:\laragon\www\VMS\backend\.env`, dan database `db_village`. Backend beserta dependensinya disertakan dalam installer; file `.env` lokal tetap harus disiapkan pada komputer tersebut. Ubah nilai menjadi `false` lagi saat API hosting tersedia.
 
 Buat installer dari folder `desktop`:
 
@@ -25,7 +29,9 @@ Set-Location D:\laragon\www\VMS\desktop
 npm run package:win
 ```
 
-File installer dibuat di folder `desktop\release`. Setelah dipasang, aktifkan MySQL di Laragon dan buka aplikasi VMS. Electron akan menyajikan antarmuka lokal, menjalankan backend Laravel secara otomatis, dan menghentikan proses backend yang dimulainya saat aplikasi ditutup. File konfigurasi serta data runtime tetap berada di luar folder instalasi; storage dan cache Laravel yang perlu ditulis disimpan di folder data aplikasi Windows. Tidak perlu menjalankan `php artisan serve`, `npm run dev`, atau memasang Node.js pada komputer pemakai. Installer tidak menjalankan migrasi database secara otomatis; jalankan migrasi saat versi backend memang membutuhkannya. Jika MySQL tidak aktif atau `.env` tidak ditemukan, aplikasi menampilkan pesan kesalahan.
+File installer dibuat di folder `desktop\release`. Electron menyajikan antarmuka dari komputer pemakai. Dalam mode hosting, Electron memeriksa API `apivms.velunastore.my.id` lalu mengirim permintaan aplikasi ke sana. Dalam mode lokal, Electron menjalankan backend Laravel otomatis dan menghentikannya saat aplikasi ditutup. Kedua mode tidak memerlukan `php artisan serve`, `npm run dev`, atau Node.js pada komputer pemakai.
+
+Untuk backend hosting, gunakan `.env` produksi terpisah. Atur `APP_URL=https://apivms.velunastore.my.id`, `APP_DEBUG=false`, `FRONTEND_URL=http://127.0.0.1:5173`, dan `SANCTUM_STATEFUL_DOMAINS=127.0.0.1:5173,localhost:5173`. Atur `SESSION_SECURE_COOKIE=true` dan `SESSION_SAME_SITE=none` agar sesi lintas origin dari aplikasi desktop dapat memakai HTTPS. Gunakan database hosting khusus VMS, `APP_KEY` produksi sendiri, serta konfigurasi SMTP hosting. Jangan unggah `.env` lokal. Pastikan HTTPS aktif sebelum aplikasi desktop memakai API.
 
 ## Aktivasi dan login
 

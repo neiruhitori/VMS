@@ -32,6 +32,11 @@ class AuthenticatedSessionController extends Controller
         ]);
 
         $user->notify(new LoginOtpCode($code, self::OTP_LIFETIME_MINUTES));
+        $expiresAt = now()->addMinutes(self::OTP_LIFETIME_MINUTES);
+        $challenge->forceFill([
+            'expires_at' => $expiresAt,
+            'resend_available_at' => $expiresAt,
+        ])->save();
 
         return response()->json([
             'status' => 'otp_required',

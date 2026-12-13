@@ -37,6 +37,10 @@ if (($environmentPath = getenv('VMS_ENV_PATH')) !== false) {
     $app->useEnvironmentPath($environmentPath);
 }
 
+if (($environmentFile = getenv('VMS_ENV_FILE')) !== false) {
+    $app->loadEnvironmentFrom($environmentFile);
+}
+
 if (($storagePath = getenv('VMS_STORAGE_PATH')) !== false) {
     $app->useStoragePath($storagePath);
 }

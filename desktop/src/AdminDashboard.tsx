@@ -11,7 +11,7 @@ type Props = {
   onLogout: () => void
   onAccountDeleted: () => void
   onUserUpdated: (user: DashboardUser) => void
-  onActivationRequired: (email: string, resendAfter: number, message: string) => Promise<void>
+  onActivationRequired: (email: string, resendAfter: number, message: string, userId: string, statusToken: string) => Promise<void>
 }
 
 type Page = string

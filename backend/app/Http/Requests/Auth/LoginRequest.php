@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\User;
+use App\Support\ActivationStatusToken;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -75,6 +76,8 @@ class LoginRequest extends FormRequest
             throw new HttpResponseException(response()->json([
                 'status' => 'activation_required',
                 'email' => $user->email,
+                'user_id' => $user->id,
+                'activation_status_token' => ActivationStatusToken::for($user),
                 'message' => 'Email akun belum diaktivasi. Periksa email Anda atau kirim ulang tautan dari halaman ini.',
                 'resend_after' => $resendAvailableAt
                     ? max(0, $resendAvailableAt->timestamp - now()->timestamp)

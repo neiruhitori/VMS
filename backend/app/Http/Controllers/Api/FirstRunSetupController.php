@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\ActivationStatusToken;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -121,6 +122,7 @@ class FirstRunSetupController extends Controller
         return response()->json([
             'message' => 'Akun dibuat. Periksa email untuk mengaktifkan akun sebelum login.',
             'user_id' => $user->id,
+            'activation_status_token' => ActivationStatusToken::for($user),
             'email' => $user->email,
             'resend_after' => 180,
         ], 201);

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import AdminDashboard from './AdminDashboard'
-import { api, apiError } from './lib/api'
+import { api, apiError, prepareCsrf } from './lib/api'
 import type { DashboardUser } from './types'
 
 const passwordRules = z.string().min(8, 'Password minimal 8 karakter')
@@ -59,6 +59,8 @@ function App() {
   const [otpChallengeId, setOtpChallengeId] = useState('')
   const [otpSecondsLeft, setOtpSecondsLeft] = useState(0)
   const [activationEmail, setActivationEmail] = useState('')
+  const [activationUserId, setActivationUserId] = useState('')
+  const [activationStatusToken, setActivationStatusToken] = useState('')
   const [activationSecondsLeft, setActivationSecondsLeft] = useState(0)
   const [resetToken] = useState(resetTokenFromUrl)
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null)
@@ -109,6 +111,38 @@ function App() {
   }, [screen, activationCooldownActive])
 
   useEffect(() => {
+    if (screen !== 'activation' || !activationUserId || !activationStatusToken) return
+
+    let active = true
+    let checking = false
+    const checkVerification = async () => {
+      if (checking) return
+      checking = true
+      try {
+        const response = await api.get<{ verified: boolean }>(`/api/activation/status/${activationUserId}`, {
+          params: { token: activationStatusToken },
+        })
+        if (active && response.data.verified) {
+          setActivationStatusToken('')
+          setScreen('login')
+          setMessage('Email berhasil diverifikasi. Silakan masuk dengan akun Anda.')
+        }
+      } catch {
+        // Keep checking; the email link may not have been opened yet.
+      } finally {
+        checking = false
+      }
+    }
+
+    void checkVerification()
+    const timer = window.setInterval(() => void checkVerification(), 3000)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [screen, activationUserId, activationStatusToken])
+
+  useEffect(() => {
     let active = true
     let initialStateChecked = false
     let checkingInitialState = false
@@ -125,6 +159,8 @@ function App() {
             try {
               const response = await api.get('/api/user')
               if (!active) return
+              await prepareCsrf()
+              if (!active) return
               setCurrentUser(response.data)
               setScreen('dashboard')
               initialStateChecked = true
@@ -132,7 +168,7 @@ function App() {
             } catch (error) {
               const status = axios.isAxiosError(error) ? error.response?.status : undefined
               if (status === 403 || status === 409) {
-                await api.get('/sanctum/csrf-cookie')
+                await prepareCsrf()
                 await api.post('/api/logout')
               } else if (status !== 401) {
                 throw error
@@ -170,9 +206,11 @@ function App() {
     setLoading(true)
     clearAlerts()
     try {
-      await api.get('/sanctum/csrf-cookie')
+      await prepareCsrf()
       const response = await api.post('/api/setup', values)
       setActivationEmail(response.data.email)
+      setActivationUserId(response.data.user_id)
+      setActivationStatusToken(response.data.activation_status_token)
       setActivationSecondsLeft(response.data.resend_after)
       setMessage(response.data.message)
       setScreen('activation')
@@ -187,7 +225,7 @@ function App() {
     setLoading(true)
     clearAlerts()
     try {
-      await api.get('/sanctum/csrf-cookie')
+      await prepareCsrf()
       const response = await api.post('/api/login', values)
       if (response.status === 202 && response.data.status === 'otp_required') {
         otpForm.reset()
@@ -203,6 +241,8 @@ function App() {
         && error.response.data?.status === 'activation_required'
       ) {
         setActivationEmail(error.response.data.email)
+        setActivationUserId(error.response.data.user_id)
+        setActivationStatusToken(error.response.data.activation_status_token)
         setActivationSecondsLeft(error.response.data.resend_after)
         setMessage(error.response.data.message)
         setScreen('activation')
@@ -218,11 +258,13 @@ function App() {
     setLoading(true)
     clearAlerts()
     try {
-      await api.get('/sanctum/csrf-cookie')
+      await prepareCsrf()
       await api.post('/api/login/verify-otp', {
         challenge_id: otpChallengeId,
         code,
       })
+      // OTP verification regenerates the Laravel session and its CSRF token.
+      await prepareCsrf()
       const currentUserResponse = await api.get('/api/user')
       setCurrentUser(currentUserResponse.data)
       setOtpChallengeId('')
@@ -239,7 +281,7 @@ function App() {
     setOtpResending(true)
     clearAlerts()
     try {
-      await api.get('/sanctum/csrf-cookie')
+      await prepareCsrf()
       const response = await api.post('/api/login/resend-otp', {
         challenge_id: otpChallengeId,
       })
@@ -260,7 +302,7 @@ function App() {
     setActivationResending(true)
     clearAlerts()
     try {
-      await api.get('/sanctum/csrf-cookie')
+      await prepareCsrf()
       const response = await api.post('/api/activation/resend', { email: activationEmail })
       setActivationSecondsLeft(response.data.resend_after)
       setMessage(response.data.message)
@@ -278,7 +320,7 @@ function App() {
     setLoading(true)
     clearAlerts()
     try {
-      await api.get('/sanctum/csrf-cookie')
+      await prepareCsrf()
       await api.post('/api/forgot-password', { email })
       setMessage('Jika email terdaftar, tautan reset password telah dikirim.')
     } catch (error) {
@@ -292,7 +334,7 @@ function App() {
     setLoading(true)
     clearAlerts()
     try {
-      await api.get('/sanctum/csrf-cookie')
+      await prepareCsrf()
       await api.post('/api/reset-password', { ...values, token: resetToken })
       setMessage('Password berhasil diperbarui. Silakan masuk dengan password baru.')
       setScreen('login')
@@ -325,9 +367,17 @@ function App() {
     setErrorMessage('')
   }
 
-  const requireEmailActivation = async (email: string, resendAfter: number, activationMessage: string) => {
+  const requireEmailActivation = async (
+    email: string,
+    resendAfter: number,
+    activationMessage: string,
+    userId: string,
+    statusToken: string,
+  ) => {
     setCurrentUser(null)
     setActivationEmail(email)
+    setActivationUserId(userId)
+    setActivationStatusToken(statusToken)
     setActivationSecondsLeft(resendAfter)
     setMessage(activationMessage)
     setErrorMessage('')

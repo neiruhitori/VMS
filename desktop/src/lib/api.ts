@@ -1,11 +1,18 @@
 import axios from 'axios'
+import { getApiBaseUrl } from '../../api.config.js'
 
 export const api = axios.create({
-  baseURL: 'http://127.0.0.1:8000',
+  baseURL: getApiBaseUrl(import.meta.env.DEV),
   withCredentials: true,
   withXSRFToken: true,
   headers: { Accept: 'application/json' },
 })
+
+export async function prepareCsrf(): Promise<void> {
+  await api.get('/sanctum/csrf-cookie')
+  const response = await api.get<{ csrf_token: string }>('/api/csrf-token')
+  api.defaults.headers.common['X-CSRF-TOKEN'] = response.data.csrf_token
+}
 
 export function apiError(error: unknown, fallback: string): string {
   if (axios.isAxiosError(error)) {

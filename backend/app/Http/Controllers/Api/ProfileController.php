@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\ActivationStatusToken;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -64,6 +65,8 @@ class ProfileController extends Controller
             return response()->json([
                 'status' => 'activation_required',
                 'email' => $updatedUser->email,
+                'user_id' => $updatedUser->id,
+                'activation_status_token' => ActivationStatusToken::for($updatedUser),
                 'message' => 'Email profil berubah. Aktifkan alamat email baru sebelum login kembali.',
                 'resend_after' => User::ACTIVATION_EMAIL_COOLDOWN_MINUTES * 60,
             ], 202);

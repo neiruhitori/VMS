@@ -7,7 +7,7 @@ type Props = {
   user: DashboardUser
   onAccountDeleted: () => void
   onUserUpdated: (user: DashboardUser) => void
-  onActivationRequired: (email: string, resendAfter: number, message: string) => Promise<void>
+  onActivationRequired: (email: string, resendAfter: number, message: string, userId: string, statusToken: string) => Promise<void>
 }
 
 type TransferCandidate = Pick<ManagedUser, 'id' | 'name' | 'username'>
@@ -67,12 +67,20 @@ function ProfileSettings({ backendReady, user, onAccountDeleted, onUserUpdated, 
       const response = await api.put<ProfileUpdateResponse | {
         status: string
         email: string
+        user_id: string
+        activation_status_token: string
         resend_after: number
         message: string
       }>('/api/profile', { name, email })
 
       if (response.status === 202 && 'status' in response.data) {
-        await onActivationRequired(response.data.email, response.data.resend_after, response.data.message)
+        await onActivationRequired(
+          response.data.email,
+          response.data.resend_after,
+          response.data.message,
+          response.data.user_id,
+          response.data.activation_status_token,
+        )
         return
       }
 

@@ -13,6 +13,8 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Models\Menu;
 use App\Models\Permission;
+use App\Models\User;
+use App\Support\ActivationStatusToken;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +32,15 @@ Route::get('/health', function () {
     return response()->json(['status' => 'ok']);
 });
 
+Route::get('/csrf-token', fn () => response()->json(['csrf_token' => csrf_token()]));
+
 Route::get('/setup/status', [FirstRunSetupController::class, 'status']);
+Route::get('/activation/status/{user}', function (Request $request, User $user) {
+    $token = $request->query('token');
+    abort_unless(is_string($token) && hash_equals(ActivationStatusToken::for($user), $token), 404);
+
+    return response()->json(['verified' => $user->hasVerifiedEmail()]);
+})->middleware('throttle:60,1');
 Route::post('/setup', [FirstRunSetupController::class, 'store'])->middleware('throttle:5,1');
 Route::post('/activation/resend', [EmailActivationController::class, 'resend'])->middleware('throttle:3,1');
 Route::get('/verify-email/{id}/{hash}', [EmailActivationController::class, 'verify'])

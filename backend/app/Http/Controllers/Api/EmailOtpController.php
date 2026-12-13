@@ -138,6 +138,11 @@ class EmailOtpController extends Controller
         }
 
         $result['user']->notify(new LoginOtpCode($result['code'], self::CODE_LIFETIME_MINUTES));
+        $expiresAt = now()->addMinutes(self::CODE_LIFETIME_MINUTES);
+        EmailLoginCode::query()->whereKey($challengeId)->update([
+            'expires_at' => $expiresAt,
+            'resend_available_at' => $expiresAt,
+        ]);
 
         return response()->json([
             'message' => 'Kode OTP baru telah dikirim.',
